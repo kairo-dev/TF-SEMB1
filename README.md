@@ -119,7 +119,216 @@ A validação será feita com analisador lógico, capturando a transação com o
 
 ---
 
-## 6. Critérios de sucesso
+## 6. Montagem na protoboard
+
+Como ligar a Blackpill, o AHT20, o display, os botões, os LEDs, o buzzer e o adaptador USB-serial numa protoboard, para testar o firmware antes da placa.
+
+> **Na protoboard não entram** o regulador AP2112K, o fusível PTC, o diodo 1N5817 e o borne: eles são da placa-base. Aqui a Blackpill é alimentada pelo cabo USB-C e já fornece +5V e +3V3 nos próprios pinos.
+
+### 6.1 Visão geral: tudo montado
+
+Os furos abaixo seguem a numeração impressa na protoboard de 830 furos: colunas de 1 a 63 e linhas de **a** a **j**. Todos os furos de uma mesma coluna, de a até e, estão ligados entre si; o mesmo vale de f até j. O vão do meio separa os dois grupos.
+
+- A Blackpill fica no meio, nas **colunas 3 a 22**, com o USB-C à esquerda: os pinos de cima na **linha c** e os de baixo na **linha h**.
+- Trilhas de cima: **+5V** e **GND**. Trilhas de baixo: **+3V3** e **GND**.
+- Um fio na ponta direita liga o GND de cima ao GND de baixo.
+- Ao encaixar a Blackpill, confira se as linhas c e h ficam livres nos furos certos da sua protoboard. Algumas placas só deixam uma linha livre de cada lado.
+
+Se usar outros furos, o que importa são as ligações; a posição abaixo é só uma sugestão para montar sem dúvida.
+
+**Blackpill (colunas 3 → 22):**
+
+| Fileira | Pinos, da coluna 3 à 22 |
+|---|---|
+| Cima (linha c) | VB, C13, C14, C15, R, A0, A1, A2, A3, A4, A5, A6, A7, B0, B1, B2, B10, 3V3, G, 5V |
+| Baixo (linha h) | B12, B13, B14, B15, A8, A9, A10, A11, A12, A15, B3, B4, B5, B6, B7, B8, B9, 5V, G, 3V3 |
+
+**Posição de cada bloco:**
+
+| Bloco | Ligação | Furo |
+|---|---|---|
+| Alimentação | 5V (cima) → trilha +5V | coluna 22, linha a |
+| Alimentação | G (cima) → trilha GND de cima | coluna 21, linha b |
+| Alimentação | 3V3 (baixo) → trilha +3V3 | coluna 22, linha i |
+| Alimentação | G (baixo) → trilha GND de baixo | coluna 21, linha j |
+| Botão 1 | PB12 (coluna 3, linha i) → nó do botão | coluna 26, linha g |
+| Botão 1 | pernas do botão (atravessa o vão) | colunas 26 e 28, linhas e e f |
+| Botão 1 | 10 kΩ do nó para a trilha +3V3 | coluna 26, linha j |
+| Botão 1 | fio para a trilha GND | coluna 28, linha j |
+| Botão 2 | PB13 (coluna 4, linha i) → nó do botão | coluna 32, linha g |
+| Botão 2 | pernas do botão (atravessa o vão) | colunas 32 e 34, linhas e e f |
+| Botão 2 | 10 kΩ do nó para a trilha +3V3 | coluna 32, linha j |
+| Botão 2 | fio para a trilha GND | coluna 34, linha j |
+| Buzzer | PB0 (coluna 16, linha b) → fio | coluna 40, linha b |
+| Buzzer | 1 kΩ da coluna 40 para a base do BC337 | coluna 40, linha e → coluna 44, linha e |
+| Buzzer | BC337: C, B e E | colunas 43, 44 e 45, linha c |
+| Buzzer | 10 kΩ da base para o GND | coluna 44, linha d → coluna 48, linha d |
+| Buzzer | fios para a trilha GND de cima | colunas 45 e 48, linha a |
+| Buzzer | buzzer: **−** no coletor, **+** na trilha +5V | coluna 43, linha a |
+| Buzzer | 1N4148: ânodo no coletor, faixa (cátodo) na trilha +5V | coluna 43, linha b |
+| LED verde | PB14 (coluna 5, linha j) → fio | coluna 52, linha e |
+| LED verde | 330 Ω | coluna 52, linha c → coluna 55, linha c |
+| LED verde | perna longa (ânodo) no resistor, curta (cátodo) no GND | coluna 55, linha a |
+| LED vermelho | PB15 (coluna 6, linha j) → fio | coluna 58, linha e |
+| LED vermelho | 330 Ω | coluna 58, linha c → coluna 61, linha c |
+| LED vermelho | perna longa (ânodo) no resistor, curta (cátodo) no GND | coluna 61, linha a |
+| UART | PA2 (coluna 10, linha a) → RX do adaptador | coluna 10, linha a |
+| UART | PA3 (coluna 11, linha a) ← TX do adaptador | coluna 11, linha a |
+| I2C | PB6 (SCL): AHT20 e OLED | coluna 16, linhas j (AHT20) e i (OLED) |
+| I2C | PB7 (SDA): AHT20 e OLED | coluna 17, linhas j (AHT20) e i (OLED) |
+
+### 6.2 Mapa de pinos da Blackpill
+
+Cada fio sai de um pino da Blackpill para o bloco indicado. Os demais pinos não são usados. **Confira os nomes impressos na sua placa** antes de ligar: a ordem dos pinos é a da WeAct Blackpill, e a posição dos furos acima assume o USB-C à esquerda.
+
+| Pino | Função | Vai para |
+|---|---|---|
+| PB12 | GPIO, entrada | Botão 1 (+1 °C) |
+| PB13 | GPIO, entrada | Botão 2 (−1 °C) |
+| PB14 | GPIO, saída | LED verde |
+| PB15 | GPIO, saída | LED vermelho |
+| PB0 | GPIO, saída | Base do BC337, por 1 kΩ (buzzer) |
+| PB6 | I2C1 SCL | SCL do AHT20 e do OLED |
+| PB7 | I2C1 SDA | SDA do AHT20 e do OLED |
+| PA2 | USART2 TX | RX do adaptador USB-serial |
+| PA3 | USART2 RX | TX do adaptador USB-serial |
+| 5V | Alimentação | Trilha +5V (só o buzzer) |
+| 3V3 | Alimentação | Trilha +3V3 |
+| G | Terra | Trilhas GND |
+| SWDIO, SWCLK, GND | Gravação e depuração | ST-LINK (conector da ponta da placa) |
+
+### 6.3 Trilhas de alimentação da protoboard
+
+- Use as trilhas de **um lado** como `+3V3` e `GND`: sensor, display e pull-ups dos botões.
+- Use as trilhas do **outro lado** como `+5V` e `GND`: só o buzzer.
+- Ligue as duas trilhas de GND entre si com um fio. Todo GND do circuito precisa ser o mesmo.
+- Marque as trilhas com fita ou caneta. Ligar algo no 5 V achando que é 3,3 V é o erro mais comum.
+
+### 6.4 Cada bloco do circuito
+
+#### Botão (monte 2)
+
+```
++3V3 ──[10 kΩ]──┬──── PB12   (o segundo botão é igual, em PB13)
+                │
+             [botão]
+                │
+               GND
+```
+
+Solto, o pino lê HIGH; apertado, lê LOW. O debounce é feito no firmware, por isso não há capacitor. O botão tem 4 pernas ligadas duas a duas: coloque-o atravessando o vão do meio da protoboard.
+
+#### LEDs verde e vermelho
+
+```
+PB14 ──[330 Ω]──►|── GND    (LED verde)
+PB15 ──[330 Ω]──►|── GND    (LED vermelho)
+```
+
+A perna mais comprida do LED (ânodo) fica do lado do resistor; a mais curta (cátodo) vai no GND.
+
+#### Buzzer com BC337
+
+```
+                  +5V
+          ┌────────┴────────┐
+      buzzer (+)       1N4148 (faixa no +5V)
+          └────────┬────────┘
+                   │
+                   C
+ PB0 ──[1 kΩ]──┬── B     BC337 (NPN)
+               │   E
+            [10 kΩ]│
+               │   │
+              GND GND
+```
+
+Com a face plana do BC337 virada para você, as pernas costumam ser C, B, E da esquerda para a direita; confirme no datasheet antes de ligar. O **+** do buzzer vai no +5V, e o diodo 1N4148 fica em paralelo com o buzzer, com a faixa no +5V.
+
+#### Sensor e display no I2C
+
+| Linha | AHT20 | OLED SSD1306 |
+|---|---|---|
+| +3V3 | VCC | VCC |
+| GND | GND | GND |
+| PB6 | SCL | SCL |
+| PB7 | SDA | SDA |
+
+**A ordem dos pinos muda de um módulo para outro** (muitos OLEDs começam por GND). Ligue pelo nome escrito no módulo, não pela posição. Os módulos costumam ter pull-ups próprios; se o I2C não responder, acrescente 4,7 kΩ do SCL e do SDA para o +3V3.
+
+#### Adaptador USB-serial
+
+- Coloque o jumper do adaptador em **3,3 V**, se ele tiver.
+- `PA2` (TX da Blackpill) → `RX` do adaptador.
+- `PA3` (RX da Blackpill) ← `TX` do adaptador.
+- `GND` do adaptador → trilha GND.
+- Não ligue o pino de 5 V nem o de 3,3 V do adaptador: a Blackpill já é alimentada pelo USB-C.
+
+#### ST-LINK (gravação)
+
+- Ligue `SWDIO`, `SWCLK` e `GND` no conector da ponta da Blackpill.
+- Se a placa já está no USB-C, deixe o fio de 3,3 V do ST-LINK desligado, para não ter duas fontes no mesmo ponto.
+
+### 6.5 Lista de componentes da protoboard
+
+Atualizada com as escolhas do protótipo: sem capacitores nos botões, com debounce no firmware.
+
+| Qtd | Componente | Onde entra |
+|---|---|---|
+| 1 | Blackpill STM32F411 | Microcontrolador |
+| 1 | ST-LINK V2 | Gravação e GDB |
+| 1 | Cabo USB-C | Alimenta a Blackpill |
+| 1 | Protoboard de 830 furos | Montagem |
+| 1 | Módulo AHT20 | Sensor de temperatura e umidade (I2C) |
+| 1 | Display OLED 0,96" SSD1306, versão I2C de 4 pinos | Tela |
+| 1 | Adaptador USB-serial (CH340 ou CP2102) | UART com o PC |
+| 2 | Botão táctil 6×6 mm | Ajuste do limite |
+| 1 | LED verde 5 mm | Estado normal |
+| 1 | LED vermelho 5 mm | Alarme |
+| 1 | Buzzer ativo 5 V | Alarme sonoro |
+| 1 | Transistor BC337 | Liga o buzzer |
+| 1 | Diodo 1N4148 | Proteção do transistor contra o pico do buzzer |
+| 3 | Resistor 10 kΩ | Pull-up dos 2 botões e base do transistor |
+| 2 | Resistor 330 Ω | LEDs |
+| 1 | Resistor 1 kΩ | Base do transistor |
+| 2 | Resistor 4,7 kΩ (reserva) | Pull-up do I2C, só se os módulos não tiverem |
+| — | Jumpers macho-macho e macho-fêmea | Ligações |
+
+Só na placa-base, não na protoboard: regulador AP2112K, diodo 1N5817, fusível PTC, borne e capacitores de 10 µF do regulador.
+
+### 6.6 Lista de fios
+
+Para conferir um por um depois de montar.
+
+| De | Para | Bloco |
+|---|---|---|
+| 3V3 (Blackpill) | trilha +3V3 | Alimentação |
+| 5V (Blackpill) | trilha +5V | Alimentação |
+| G (Blackpill) | trilhas GND (as duas) | Alimentação |
+| PB12 | nó do botão 1 (10 kΩ e botão) | Botão 1 |
+| PB13 | nó do botão 2 (10 kΩ e botão) | Botão 2 |
+| PB14 | 330 Ω → LED verde → GND | LEDs |
+| PB15 | 330 Ω → LED vermelho → GND | LEDs |
+| PB0 | 1 kΩ → base do BC337 | Buzzer |
+| PB6 | SCL do AHT20 e SCL do OLED | I2C |
+| PB7 | SDA do AHT20 e SDA do OLED | I2C |
+| PA2 | RX do adaptador USB-serial | UART |
+| PA3 | TX do adaptador USB-serial | UART |
+
+### 6.7 Ordem de montagem e teste
+
+Monte um bloco, teste, e só então passe ao próximo. Se algo falhar, você sabe que o problema está no último bloco.
+
+1. **Alimentação:** ligue só a Blackpill e os fios das trilhas. Com o multímetro, meça cerca de 3,3 V na trilha +3V3 e cerca de 5 V na trilha +5V.
+2. **LEDs:** grave um firmware que pisca PB14 e PB15.
+3. **Botões:** acenda um LED enquanto o botão está apertado.
+4. **Buzzer:** ligue PB0 por meio segundo.
+5. **I2C:** ligue o AHT20 e confira no analisador lógico se ele responde (ACK) no endereço 0x38. Depois, o OLED em 0x3C.
+6. **UART:** envie uma linha de texto e veja no terminal do PC a 115200.
+
+---
+
+## 7. Critérios de sucesso
 
 O projeto será considerado bem-sucedido se passar nos testes abaixo, demonstrados na defesa.
 
@@ -137,7 +346,7 @@ O projeto será considerado bem-sucedido se passar nos testes abaixo, demonstrad
 
 ---
 
-## 7. Cronograma
+## 8. Cronograma
 
 Etapas de 23/11 a 14/12 (2026). Hardware e firmware andam em paralelo até a entrega.
 
@@ -165,7 +374,7 @@ O esquemático e os drivers básicos ficam prontos na primeira semana, para que 
 
 ---
 
-## 8. Custo estimado
+## 9. Custo estimado
 
 O custo estimado é de cerca de **R$ 115**, ou cerca de R$ 40 por integrante. Os valores são aproximados e serão atualizados com os preços reais da compra.
 
