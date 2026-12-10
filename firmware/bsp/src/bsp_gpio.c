@@ -19,7 +19,7 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
-#define MAX_DIGITAL_IO  16
+#define MAX_DIGITAL_IO  21
 
 /****************************************************************************
  * Private Data
@@ -44,7 +44,12 @@ static const int digitalPins[MAX_DIGITAL_IO] =
   GPIO_PORTA | GPIO_PIN6,  /* D12 */
   GPIO_PORTA | GPIO_PIN5,  /* D13 */
   GPIO_PORTB | GPIO_PIN9,  /* D14 */
-  GPIO_PORTB | GPIO_PIN8   /* D15 */
+    GPIO_PORTB | GPIO_PIN8,  /* D15 */
+  GPIO_PORTB | GPIO_PIN12, /* D16 - botao 1 */
+  GPIO_PORTB | GPIO_PIN13, /* D17 - botao 2 */
+  GPIO_PORTB | GPIO_PIN14, /* D18 - LED verde */
+  GPIO_PORTB | GPIO_PIN15, /* D19 - LED vermelho */
+  GPIO_PORTB | GPIO_PIN0   /* D20 - buzzer */
 };
 
 /****************************************************************************

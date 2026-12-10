@@ -23,6 +23,14 @@
 
 #define BOARD_SYSCLK_FREQUENCY  16000000U
 
+/* Pinos do projeto (numeros da tabela do bsp_gpio.c) */
+
+#define PIN_BOTAO_1       16   /* PB12: aumenta o limite */
+#define PIN_BOTAO_2       17   /* PB13: diminui o limite */
+#define PIN_LED_VERDE     18   /* PB14 */
+#define PIN_LED_VERMELHO  19   /* PB15 */
+#define PIN_BUZZER        20   /* PB0  */
+
 /****************************************************************************
  * Public Functions Prototypes
  ****************************************************************************/

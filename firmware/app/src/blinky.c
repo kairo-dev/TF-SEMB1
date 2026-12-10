@@ -1,50 +1,48 @@
 /****************************************************************************
- * blinky.c
+ * app/src/blinky.c
  *
- *   Copyright (C) 2021 Daniel P. Carvalho. All rights reserved.
- *   Authors: Daniel P. Carvalho <daniel.carvalho@ufu.br>
+ *   Teste dos pinos do projeto: botoes, LEDs e buzzer.
  *
- ****************************************************************************/
-
-/****************************************************************************
- * Included Files
  ****************************************************************************/
 
 #include "arduino.h"
-
-/****************************************************************************
- * Pre-processor Definitions
- ****************************************************************************/
-
-#define LED_PIN   0       /* D0 = PC13 na Blackpill (ver bsp/src/bsp_gpio.c) */
-
-/****************************************************************************
- * Public Functions
- ****************************************************************************/
+#include "board.h"
 
 void setup(void)
 {
-  /* Configura o pino do LED como saida. O driver habilita sozinho o clock
-   * da porta C; a aplicacao nao precisa mais conhecer o RCC. */
+  pinMode(PIN_LED_VERDE, OUTPUT);
+  pinMode(PIN_LED_VERMELHO, OUTPUT);
+  pinMode(PIN_BUZZER, OUTPUT);
 
-  pinMode(LED_PIN, OUTPUT);
+  /* Os botoes tem pull-up externo de 10 kOhm: solto = HIGH, apertado = LOW */
+
+  pinMode(PIN_BOTAO_1, INPUT);
+  pinMode(PIN_BOTAO_2, INPUT);
 }
 
 void loop(void)
 {
-  /* Liga LED (o LED da Blackpill acende em nivel baixo) */
+  /* Botao 1 apertado acende o LED verde */
 
-  digitalWrite(LED_PIN, LOW);
+  if (digitalRead(PIN_BOTAO_1) == LOW)
+    {
+      digitalWrite(PIN_LED_VERDE, HIGH);
+    }
+  else
+    {
+      digitalWrite(PIN_LED_VERDE, LOW);
+    }
 
-  /* Espera 500 ms */
+  /* Botao 2 apertado acende o LED vermelho e liga o buzzer */
 
-  delay(500);
-
-  /* Desliga LED */
-
-  digitalWrite(LED_PIN, HIGH);
-
-  /* Espera 500 ms */
-
-  delay(500);
+  if (digitalRead(PIN_BOTAO_2) == LOW)
+    {
+      digitalWrite(PIN_LED_VERMELHO, HIGH);
+      digitalWrite(PIN_BUZZER, HIGH);
+    }
+  else
+    {
+      digitalWrite(PIN_LED_VERMELHO, LOW);
+      digitalWrite(PIN_BUZZER, LOW);
+    }
 }
