@@ -29,6 +29,9 @@
 #define STM32_GPIO_ODR_OFFSET     0x0014
 #define STM32_GPIO_BSRR_OFFSET    0x0018
 
+#define STM32_GPIO_AFRL_OFFSET    0x0020  /* Funcao alternativa, pinos 0 a 7  */
+#define STM32_GPIO_AFRH_OFFSET    0x0024  /* Funcao alternativa, pinos 8 a 15 */
+
 /* Register Addresses *******************************************************/
 
 #define STM32_GPIOC_MODER        (STM32_GPIOC_BASE+STM32_GPIO_MODER_OFFSET)
@@ -75,6 +78,11 @@
 #define GPIO_PUPDR_MASK(n)        (3 << GPIO_PUPDR_SHIFT(n))
 
 /* GPIO port bit set/reset register */
+
+/* GPIO alternate function registers (AFRL/AFRH): 4 bits por pino */
+
+#define GPIO_AFR_SHIFT(n)         (((n) & 7) << 2)
+#define GPIO_AFR_MASK(n)          (15 << GPIO_AFR_SHIFT(n))
 
 #define GPIO_BSRR_SET(n)          (1 << n)
 #define GPIO_BSRR_RESET(n)        (1 << (n+16))

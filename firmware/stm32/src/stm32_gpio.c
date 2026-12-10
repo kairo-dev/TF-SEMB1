@@ -180,8 +180,8 @@ int stm32_gpio_config(uint32_t configset)
         pin_mode = GPIO_MODER_OUTPUT;
         break;
       
-      case GPIO_ALT:        /* Nao suportado */
-        return -1;
+      case GPIO_ALT:
+        pin_mode = GPIO_MODER_ALT;
         break;
 
       case GPIO_ANALOG:     /* Nao suportado */
@@ -191,6 +191,21 @@ int stm32_gpio_config(uint32_t configset)
       default:
         return -1;
         break;
+    }
+
+    /* Funcao alternativa: escolhe o periferico (AF0 a AF15) antes de mudar o
+   * modo do pino. Pinos 0 a 7 ficam no AFRL, pinos 8 a 15 no AFRH. */
+
+  if (pin_mode == GPIO_MODER_ALT)
+    {
+      uint32_t af = (configset & GPIO_AF_MASK) >> GPIO_AF_SHIFT;
+      uint32_t afr_offset = (pin < 8) ? STM32_GPIO_AFRL_OFFSET
+                                         : STM32_GPIO_AFRH_OFFSET;
+
+      regval = getreg32(base_address + afr_offset);
+      regval &= ~GPIO_AFR_MASK(pin);
+      regval |= (af << GPIO_AFR_SHIFT(pin));
+      putreg32(regval, base_address + afr_offset);
     }
 
   regval = getreg32(base_address + STM32_GPIO_MODER_OFFSET);

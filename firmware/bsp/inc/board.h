@@ -21,7 +21,7 @@
 /* Clock do sistema (SYSCLK). Apos o reset o STM32F411 roda com o oscilador
  * interno HSI de 16 MHz, e o firmware ainda nao altera essa configuracao. */
 
-#define BOARD_SYSCLK_FREQUENCY  16000000U
+#define BOARD_SYSCLK_FREQUENCY  25000000U   /* cristal externo (HSE) */
 
 /* Pinos do projeto (numeros da tabela do bsp_gpio.c) */
 
