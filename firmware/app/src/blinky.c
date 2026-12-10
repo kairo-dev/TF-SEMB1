@@ -1,12 +1,19 @@
 /****************************************************************************
  * app/src/blinky.c
  *
- *   Teste dos pinos do projeto: botoes, LEDs e buzzer.
+ *   Teste do debounce: cada toque inverte um LED.
  *
  ****************************************************************************/
 
 #include "arduino.h"
 #include "board.h"
+#include "botao.h"
+
+static botao_t g_botao1;
+static botao_t g_botao2;
+
+static int g_led_verde    = LOW;
+static int g_led_vermelho = LOW;
 
 void setup(void)
 {
@@ -14,35 +21,21 @@ void setup(void)
   pinMode(PIN_LED_VERMELHO, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
 
-  /* Os botoes tem pull-up externo de 10 kOhm: solto = HIGH, apertado = LOW */
-
-  pinMode(PIN_BOTAO_1, INPUT);
-  pinMode(PIN_BOTAO_2, INPUT);
+  botao_init(&g_botao1, PIN_BOTAO_1);
+  botao_init(&g_botao2, PIN_BOTAO_2);
 }
 
 void loop(void)
 {
-  /* Botao 1 apertado acende o LED verde */
-
-  if (digitalRead(PIN_BOTAO_1) == LOW)
+  if (botao_apertou(&g_botao1))
     {
-      digitalWrite(PIN_LED_VERDE, HIGH);
-    }
-  else
-    {
-      digitalWrite(PIN_LED_VERDE, LOW);
+      g_led_verde = !g_led_verde;              /* inverte: aceso <-> apagado */
+      digitalWrite(PIN_LED_VERDE, g_led_verde);
     }
 
-  /* Botao 2 apertado acende o LED vermelho e liga o buzzer */
-
-  if (digitalRead(PIN_BOTAO_2) == LOW)
+  if (botao_apertou(&g_botao2))
     {
-      digitalWrite(PIN_LED_VERMELHO, HIGH);
-      digitalWrite(PIN_BUZZER, HIGH);
-    }
-  else
-    {
-      digitalWrite(PIN_LED_VERMELHO, LOW);
-      digitalWrite(PIN_BUZZER, LOW);
+      g_led_vermelho = !g_led_vermelho;
+      digitalWrite(PIN_LED_VERMELHO, g_led_vermelho);
     }
 }
