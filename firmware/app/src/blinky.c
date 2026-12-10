@@ -1,50 +1,43 @@
 /****************************************************************************
  * app/src/blinky.c
  *
- *   Teste da UART: "ola" a cada 1 s e um aviso a cada toque de botao.
+ *   Teste do I2C: procura todos os enderecos e mostra quem respondeu (ACK).
  *
  ****************************************************************************/
 
 #include "arduino.h"
 #include "board.h"
-#include "botao.h"
 #include "serial.h"
-
-static botao_t  g_botao1;
-static botao_t  g_botao2;
-static uint32_t g_t_ola = 0;
-static int32_t  g_contador = 0;
+#include "stm32_i2c.h"
 
 void setup(void)
 {
-  pinMode(PIN_LED_VERDE, OUTPUT);
-  pinMode(PIN_LED_VERMELHO, OUTPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
+  uint8_t addr;
 
-  botao_init(&g_botao1, PIN_BOTAO_1);
-  botao_init(&g_botao2, PIN_BOTAO_2);
+  pinMode(PIN_LED_VERDE, OUTPUT);
+  digitalWrite(PIN_LED_VERDE, HIGH);        /* marco 0: o programa comecou */
 
   serial_begin(115200);
-  serial_print("Monitor Ambiental: UART funcionando\n");
+  serial_print("1. serial ok\n");           /* marco 1 */
+
+  stm32_i2c1_init(BOARD_SYSCLK_FREQUENCY);
+  serial_print("2. i2c iniciado\n");        /* marco 2 */
+
+  serial_print("Procurando dispositivos I2C...\n");
+
+  for (addr = 0x08; addr <= 0x77; addr++)
+    {
+      if (stm32_i2c1_write(addr, 0, 0) == 0)
+        {
+          serial_print("  respondeu (ACK): ");
+          serial_print_hex8(addr);
+          serial_print("\n");
+        }
+    }
+
+  serial_print("Fim da busca\n");
 }
 
 void loop(void)
 {
-  if (millis() - g_t_ola >= 1000)
-    {
-      g_t_ola = millis();
-      serial_print("ola ");
-      serial_print_int(g_contador++);
-      serial_print("\n");
-    }
-
-  if (botao_apertou(&g_botao1))
-    {
-      serial_print("botao 1\n");
-    }
-
-  if (botao_apertou(&g_botao2))
-    {
-      serial_print("botao 2\n");
-    }
 }

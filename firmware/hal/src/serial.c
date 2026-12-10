@@ -60,3 +60,14 @@ void serial_print_int(int32_t valor)
       stm32_usart2_putc(digitos[--n]);
     }
 }
+
+
+void serial_print_hex8(uint8_t valor)
+{
+  const char *hex = "0123456789ABCDEF";
+
+  stm32_usart2_putc('0');
+  stm32_usart2_putc('x');
+  stm32_usart2_putc(hex[(valor >> 4) & 0x0f]);
+  stm32_usart2_putc(hex[valor & 0x0f]);
+}
