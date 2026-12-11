@@ -6,6 +6,8 @@ Placa-base para a **Blackpill STM32F411** que mede temperatura e umidade com um 
 
 Todo o firmware é **bare-metal**, com acesso direto aos registradores.
 
+**Situação (11/12/2026):** o firmware está completo e testado em protoboard com o sensor real, e a placa-base foi projetada e passou no DRC sem violações. Faltam quatro medições de validação, a sessão de GDB e alguns ajustes no esquemático (seção 10). O relatório está em [`docs/relatorio.pdf`](docs/relatorio.pdf) e as capturas, em [`docs/evidencias/`](docs/evidencias/).
+
 ---
 
 ## 1. Integrantes e divisão de tarefas
@@ -20,7 +22,7 @@ Cada integrante é responsável principal por uma frente e revisor das outras du
 
 Como o grupo tem 3 integrantes, o escopo inclui os requisitos obrigatórios e dois itens opcionais:
 
-- **Item 1:** interrupção externa (EXTI) e timer na leitura.
+- **Item 1:** timer na leitura (SysTick de 1 ms). A interrupção externa (EXTI), prevista na proposta, não foi implementada: os botões são lidos por varredura, com debounce de 20 ms por software.
 - **Item 2:** um segundo barramento, UART com o PC.
 
 ---
@@ -97,6 +99,10 @@ O barramento obrigatório é o **I2C**, com dois dispositivos externos reais. A 
 | I2C (obrigatório) | I2C1: PB6 (SCL), PB7 (SDA) | Display OLED 128×64 com controlador SSD1306 | 0x3C (7 bits) | 100 kHz |
 | UART (opcional) | USART2: PA2 (TX), PA3 (RX) | PC, via adaptador USB-serial | 8N1, sem controle de fluxo | 115200 bit/s |
 
+### Clock e taxa da UART
+
+O firmware usa o cristal externo de 25 MHz (HSE), sem PLL. Com o HSI de 16 MHz a UART entregava letras com um bit trocado; com o HSE o texto chega sem erro. O divisor da USART2 é BRR = 217 (erro de 0,006 %) e o I2C1 usa CCR = 125 e TRISE = 26 para 100 kHz.
+
 ### Protocolo do AHT20
 
 O firmware envia o comando de medição `0xAC 0x33 0x00`, espera cerca de 80 ms e lê 7 bytes: estado, 20 bits de umidade, 20 bits de temperatura e CRC. A conversão é:
@@ -108,7 +114,7 @@ T  = S / 2^20 × 200 − 50 °C
 
 ### Dimensionamento dos pull-ups do I2C
 
-O barramento usa resistores de **4,7 kΩ** para 3,3 V, dentro da faixa calculada abaixo (corrente máxima de 3 mA em nível baixo, tempo de subida de 1000 ns e capacitância estimada do barramento de 100 pF). Os pull-ups dos módulos comprados serão verificados, e os da placa ficarão em jumpers de solda para não ficarem em paralelo.
+O barramento usa resistores de **4,7 kΩ** para 3,3 V, dentro da faixa calculada abaixo (corrente máxima de 3 mA em nível baixo, tempo de subida de 1000 ns e capacitância estimada do barramento de 100 pF). Os módulos AHT20 e OLED costumam ter pull-ups próprios, que ficam em paralelo com os da placa; mesmo com os de dois módulos de 4,7 kΩ, o equivalente (≈ 1,57 kΩ) continua acima do mínimo de 0,97 kΩ. A placa não tem jumpers de solda para desligar os seus.
 
 ```
 R mínimo = (VDD − VOL) / IOL = (3,3 V − 0,4 V) / 3 mA ≈ 0,97 kΩ
@@ -330,21 +336,19 @@ Monte um bloco, teste, e só então passe ao próximo. Se algo falhar, você sab
 
 ## 7. Critérios de sucesso
 
-O projeto será considerado bem-sucedido se passar nos testes abaixo, demonstrados na defesa.
+O projeto é bem-sucedido se passar nos testes abaixo, demonstrados na defesa. A coluna "Situação" é de 11/12/2026; os detalhes e as capturas estão no [relatório](docs/relatorio.pdf).
 
-| O que será demonstrado | Como será testado | Resultado esperado |
-|---|---|---|
-| Leitura do sensor | Comparar com termômetro e higrômetro de referência, lado a lado, por 10 min | Diferença de até 1 °C e até 5 % UR |
-| Alarme por limite | Aquecer o sensor com a mão ou um secador até passar do limite | LED vermelho e buzzer em até 2 s; volta ao verde abaixo do limite menos 0,5 °C (histerese) |
-| Botões com debounce | Pressionar cada botão 20 vezes | Limite muda exatamente 1 °C por pressionamento, sem contagens duplas |
-| Barramento I2C | Captura com analisador lógico | SCL em 100 kHz (±10 %), ACK nos endereços 0x38 e 0x3C e bytes decodificados iguais aos esperados |
-| Atualização periódica (timer) | Analisador lógico no I2C e no TX da UART | Uma leitura do sensor por segundo (±5 %) |
-| UART com o PC | Terminal serial no PC por 5 min | Uma linha por segundo com temperatura, umidade e estado, sem caracteres corrompidos |
-| Botão por interrupção (EXTI) | Breakpoint no GDB dentro da rotina de interrupção | A rotina é chamada a cada pressionamento |
-| Depuração | Sessão ao vivo com GDB e OpenOCD via SWD | Breakpoint, leitura dos registradores do I2C1 e do GPIO e leitura das variáveis de temperatura |
-| Projeto da placa | ERC e DRC no Altium | Sem erros, ou avisos justificados no relatório |
-
----
+| O que será demonstrado | Como será testado | Resultado esperado | Situação |
+|---|---|---|---|
+| Leitura do sensor | Comparar com termômetro e higrômetro de referência, lado a lado, por 10 min | Diferença de até 1 °C e até 5 % UR | **Pendente** (sensor lê 28,0 °C e 63,7 % na sala; falta a comparação) |
+| Alarme por limite | Aquecer o sensor com a mão ou um secador até passar do limite | LED vermelho e buzzer em até 2 s; volta ao verde abaixo do limite menos 0,5 °C | Histerese **atendida** (alarme de 30,2 a 29,5 °C, OK em 29,4 °C); tempo de reação **pendente** |
+| Botões com debounce | Pressionar cada botão 20 vezes | Limite muda exatamente 1 °C por pressionamento, sem contagens duplas | **Atendido** (20 toques, 20 trocas) |
+| Barramento I2C | Captura com osciloscópio ou analisador lógico | SCL em 100 kHz (±10 %), ACK em 0x38 e 0x3C | **Atendido** (96,2 a 100 kHz; ACK nos dois endereços) |
+| Atualização periódica (timer) | Osciloscópio no I2C e no TX da UART | Uma leitura por segundo (±5 %) | **Pendente** (SysTick a 1000 ms; falta medir) |
+| UART com o PC | Terminal serial no PC por 5 min | Uma linha por segundo, sem caracteres corrompidos | **Pendente** (linhas sem erro no PuTTY; falta o teste de 5 min); bit de ≈ 9 µs medido contra 8,68 µs teóricos |
+| Botão por interrupção (EXTI) | Breakpoint no GDB na rotina de interrupção | A rotina é chamada a cada pressionamento | **Não implementado** (botões por varredura) |
+| Depuração | Sessão com GDB e OpenOCD via SWD | Breakpoint, registradores do I2C1 e do GPIO, variáveis de temperatura | **Pendente** (roteiro na seção 12) |
+| Projeto da placa | ERC e DRC no Altium | Sem erros, ou avisos justificados | DRC **atendido** (0 violações, 0 avisos); ERC com 0 erros segundo o projetista, sem relatório anexo |
 
 ## 8. Cronograma
 
@@ -389,3 +393,77 @@ O custo estimado é de cerca de **R$ 115**, ou cerca de R$ 40 por integrante. Os
 | **Total** | **R$ 115** |
 
 A fabricação da placa não está incluída: o prazo de entrega de fabricantes externos dificilmente cabe até 14/12. O firmware será validado com a Blackpill e os módulos em protoboard, seguindo o mesmo esquemático da placa. O analisador lógico e o osciloscópio usados na validação são os do laboratório, sem custo para o grupo.
+
+---
+
+## 10. Estado atual e pendências
+
+**Funciona:** leitura do AHT20 e exibição no OLED pelo I2C1 (100 kHz), botões com debounce, LEDs, buzzer, histerese de 0,5 °C e uma linha por segundo na UART a 115200 bit/s. Testado em protoboard; a placa não foi fabricada (o prazo de uma fabricante externa não cabe até 14/12).
+
+**Falta fazer:**
+
+- [ ] Comparar o AHT20 com um termômetro e um higrômetro de referência (10 min).
+- [ ] Medir no osciloscópio o período de 1 s entre leituras.
+- [ ] Teste de 5 min da UART com log no PuTTY.
+- [ ] Cronometrar o tempo de reação do alarme (LED e primeiro apito).
+- [ ] Sessão de GDB (seção 12) para a defesa.
+- [ ] Decidir sobre o EXTI: implementar ou manter o item opcional só com o timer.
+
+**Ajustes no hardware, antes de fabricar** (detalhes na seção 8 do relatório):
+
+- [ ] Rótulos `LED_VERM` e `LED_VERDE` trocados em relação às cores dos LEDs na folha `03_Perifericos`.
+- [ ] Conferir o mapa dos pinos do header P2 contra a serigrafia da Blackpill (PB12 a PB15, PB6 e PB7).
+- [ ] Conferir o espaçamento do buzzer comprado contra o footprint da placa.
+- [ ] BOM com links dos componentes (hoje são páginas iniciais das lojas) e incluir os módulos.
+- [ ] Anexar o relatório do ERC.
+
+**Ajustes no firmware (sem efeito no funcionamento):** comentários de `board.h` e `time_base.c` ainda citam 16 MHz; o `Makefile` gera `blinky.elf`.
+
+---
+
+## 11. Estrutura do repositório
+
+```
+firmware/        código bare-metal e Makefile
+  stm32/         drivers de registrador (GPIO, I2C1, USART2, SysTick, RCC)
+  bsp/           tabela de pinos e board.h
+  hal/           digital_io, botão, serial, AHT20, SSD1306, base de tempo
+  app/           aplicação (monitor.c)
+Hardware/        projeto do Altium (Monitor_Ambiental.zip): esquemático, layout, Gerbers, BOM, 3D
+docs/            mapa-de-pinos.md, relatorio.pdf e evidencias/ (fotos e capturas)
+```
+
+---
+
+## 12. Como compilar, gravar e depurar
+
+**Ferramentas:** `arm-none-eabi-gcc`, `make`, OpenOCD e um ST-LINK ligado ao conector SWD da Blackpill.
+
+```bash
+cd firmware
+make                 # gera blinky.elf e blinky.bin
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
+        -c "program blinky.elf verify reset exit"
+make clean
+```
+
+O `make` foi executado com sucesso para este README (6792 bytes de código, 48 de dados e 1080 de BSS); o comando de gravação é o padrão do OpenOCD com ST-LINK. Para ver as linhas da UART, abra a porta serial do adaptador USB-serial a 115200 bit/s, 8N1.
+
+**Depuração com GDB:** em um terminal, `openocd -f interface/stlink.cfg -f target/stm32f4x.cfg`; em outro:
+
+```bash
+arm-none-eabi-gdb firmware/blinky.elf     # ou gdb-multiarch
+(gdb) target extended-remote :3333
+(gdb) monitor reset halt
+(gdb) load
+(gdb) break aht20_ler_resultado
+(gdb) continue
+(gdb) finish
+(gdb) print g_temp          # em décimos: 253 = 25,3 °C
+(gdb) x/wx 0x40005404       # I2C1_CR2, esperado 0x19
+(gdb) x/wx 0x4000541c       # I2C1_CCR, esperado 0x7D
+(gdb) x/wx 0x40020410       # GPIOB_IDR (botões em PB12 e PB13)
+```
+
+A tabela completa de registradores e valores esperados está no apêndice A do relatório.
+
