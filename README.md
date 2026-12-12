@@ -6,8 +6,6 @@ Placa-base para a **Blackpill STM32F411** que mede temperatura e umidade com um 
 
 Todo o firmware é **bare-metal**, com acesso direto aos registradores.
 
-**Situação (12/12/2026):** o firmware está completo e testado em protoboard com o sensor real. A placa-base (68 × 72 mm) foi corrigida em 11/12: o mapa dos headers P1 e P2 agora confere com a Blackpill e o DRC deu 0 violações. Ainda faltam ajustes no esquemático (LEDs, cor do D4 e buzzer), quatro medições de validação e a sessão de GDB (seção 10). O relatório está em [`Relatorio/Relatorio.md`](Relatorio/Relatorio.md) e as capturas, em [`docs/evidencias/`](docs/evidencias/).
-
 ---
 
 ## 1. Integrantes e divisão de tarefas
