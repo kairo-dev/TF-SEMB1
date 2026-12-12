@@ -6,7 +6,7 @@ Placa-base para a **Blackpill STM32F411** que mede temperatura e umidade com um 
 
 Todo o firmware é **bare-metal**, com acesso direto aos registradores.
 
-**Situação (11/12/2026):** o firmware está completo e testado em protoboard com o sensor real, e a placa-base foi projetada e passou no DRC sem violações. Faltam quatro medições de validação, a sessão de GDB e alguns ajustes no esquemático (seção 10). O relatório está em [`docs/relatorio.pdf`](docs/relatorio.pdf) e as capturas, em [`docs/evidencias/`](docs/evidencias/).
+**Situação (12/12/2026):** o firmware está completo e testado em protoboard com o sensor real. A placa-base (68 × 72 mm) foi corrigida em 11/12: o mapa dos headers P1 e P2 agora confere com a Blackpill e o DRC deu 0 violações. Ainda faltam ajustes no esquemático (LEDs, cor do D4 e buzzer), quatro medições de validação e a sessão de GDB (seção 10). O relatório está em [`Relatorio/Relatorio.md`](Relatorio/Relatorio.md) e as capturas, em [`docs/evidencias/`](docs/evidencias/).
 
 ---
 
@@ -32,9 +32,9 @@ Como o grupo tem 3 integrantes, o escopo inclui os requisitos obrigatórios e do
 ```mermaid
 flowchart LR
     ALIM["<b>Alimentação</b><br/>Entrada 5 V, PTC e Schottky<br/>LDO AP2112K de 3,3 V"]
-    ENT["<b>Entradas (GPIO)</b><br/>2 botões com filtro RC"]
+    ENT["<b>Entradas (GPIO)</b><br/>2 botões com pull-up de 10 kΩ"]
     STLINK["<b>ST-LINK (SWD)</b><br/>Gravação e depuração com GDB"]
-    MCU(["<b>Blackpill STM32F411</b><br/>Cortex-M4, 100 MHz"])
+    MCU(["<b>Blackpill STM32F411</b><br/>Cortex-M4, clock de 25 MHz (HSE)"])
     I2C["<b>I2C1 · PB6/PB7 · 100 kHz</b><br/>AHT20: temperatura e umidade<br/>OLED SSD1306: display 128×64"]
     SAIDAS["<b>Saídas (GPIO)</b><br/>LED verde e LED vermelho<br/>Buzzer acionado por BC337"]
     UART["<b>USART2 · 115200 bit/s</b><br/>Adaptador USB-serial até o PC"]
@@ -53,7 +53,7 @@ A placa-base recebe 5 V, protege a entrada e gera 3,3 V para o sensor e o displa
 
 ## 3. Lista preliminar de componentes
 
-A lista cobre a placa-base e os módulos externos; valores finais serão fechados no esquemático.
+A lista cobre a placa-base e os módulos externos. Os valores finais são os do esquemático e do BOM do Altium (`Hardware/`, arquivo `BOM_Monitor_Ambiental.xlsx`, 21 linhas); o BOM não inclui a Blackpill e os módulos AHT20 e OLED.
 
 | Qtd | Componente | Função | Datasheet |
 |---|---|---|---|
@@ -66,10 +66,10 @@ A lista cobre a placa-base e os módulos externos; valores finais serão fechado
 | 1 | Buzzer ativo 5 V | Alarme sonoro | genérico |
 | 1 | Transistor NPN BC337 + resistor de base 1 kΩ | Acionamento do buzzer | BC337 |
 | 1 | Diodo 1N4148 | Roda-livre do buzzer | 1N4148 |
-| 2 | LED 5 mm (verde e vermelho) + resistor 330 Ω | Indicação de estado e alarme | genérico |
-| 2 | Botão táctil 6×6 mm + filtro RC (10 kΩ, 100 nF) | Ajuste do limite e troca de tela | genérico |
+| 2 | LED 5 mm (verde e vermelho) + resistor 330 Ω | Indicação de estado e alarme | Würth 151051VS04000 (verde); o vermelho ainda precisa de outro código |
+| 2 | Botão táctil 6×6 mm + pull-up de 10 kΩ | Ajuste do limite (debounce no firmware) | genérico |
 | 2 | Resistor 4,7 kΩ | Pull-up do I2C (SCL e SDA) | genérico |
-| — | Capacitores 100 nF e 10 µF | Desacoplamento e entrada/saída do LDO | genérico |
+| 2 | Capacitor cerâmico 10 µF / 25 V | Entrada (C2) e saída (C1) do LDO | genérico |
 | — | Barras de pinos fêmea, borne de 2 vias, conectores de 4 e 3 pinos | Blackpill, alimentação, módulos I2C e UART | genérico |
 | 1 | Adaptador USB-serial (CH340 ou CP2102) | Ligação UART com o PC | genérico |
 
@@ -82,7 +82,7 @@ Os datasheets foram conferidos pelo grupo em 23/11/2026, incluindo o do BC337 (d
 O grupo usará o **STM32F411CEU6** na placa WeAct Blackpill, encaixada por barras de pinos na placa-base projetada pelo grupo.
 
 - **Periféricos:** tem I2C, USART, timers de uso geral, SysTick, EXTI e ADC, que cobrem os requisitos e os opcionais com folga.
-- **Desempenho e memória:** Cortex-M4 até 100 MHz, 512 KB de Flash e 128 KB de SRAM, muito acima do necessário para o firmware e o framebuffer de 1 KB do display.
+- **Desempenho e memória:** Cortex-M4 de até 100 MHz (o firmware roda a 25 MHz, com o cristal externo, sem PLL), 512 KB de Flash e 128 KB de SRAM, muito acima do necessário para o firmware e o framebuffer de 1 KB do display.
 - **Disponibilidade e custo:** o grupo já possui as placas e o gravador ST-LINK usados na disciplina, então o custo do MCU é zero.
 - **Continuidade:** é o microcontrolador estudado nas aulas, com startup, linker script e drivers de GPIO e SysTick já desenvolvidos nos laboratórios.
 - **Encapsulamento:** usar a Blackpill evita soldar um QFN de 48 pinos e mantém o foco do layout nos periféricos, na alimentação e no barramento.
@@ -336,7 +336,7 @@ Monte um bloco, teste, e só então passe ao próximo. Se algo falhar, você sab
 
 ## 7. Critérios de sucesso
 
-O projeto é bem-sucedido se passar nos testes abaixo, demonstrados na defesa. A coluna "Situação" é de 11/12/2026; os detalhes e as capturas estão no [relatório](docs/relatorio.pdf).
+O projeto é bem-sucedido se passar nos testes abaixo, demonstrados na defesa. A coluna "Situação" é de 12/12/2026; os detalhes e as capturas estão no [relatório](Relatorio/Relatorio.md).
 
 | O que será demonstrado | Como será testado | Resultado esperado | Situação |
 |---|---|---|---|
@@ -348,7 +348,7 @@ O projeto é bem-sucedido se passar nos testes abaixo, demonstrados na defesa. A
 | UART com o PC | Terminal serial no PC por 5 min | Uma linha por segundo, sem caracteres corrompidos | **Pendente** (linhas sem erro no PuTTY; falta o teste de 5 min); bit de ≈ 9 µs medido contra 8,68 µs teóricos |
 | Botão por interrupção (EXTI) | Breakpoint no GDB na rotina de interrupção | A rotina é chamada a cada pressionamento | **Não implementado** (botões por varredura) |
 | Depuração | Sessão com GDB e OpenOCD via SWD | Breakpoint, registradores do I2C1 e do GPIO, variáveis de temperatura | **Pendente** (roteiro na seção 12) |
-| Projeto da placa | ERC e DRC no Altium | Sem erros, ou avisos justificados | DRC **atendido** (0 violações, 0 avisos); ERC com 0 erros segundo o projetista, sem relatório anexo |
+| Projeto da placa | ERC e DRC no Altium | Sem erros, ou avisos justificados | DRC **atendido** (refeito em 11/12 às 21:25: 0 violações, 0 avisos); ERC com 0 erros segundo o projetista, sem relatório anexo |
 
 ## 8. Cronograma
 
@@ -409,12 +409,19 @@ A fabricação da placa não está incluída: o prazo de entrega de fabricantes 
 - [ ] Sessão de GDB (seção 12) para a defesa.
 - [ ] Decidir sobre o EXTI: implementar ou manter o item opcional só com o timer.
 
-**Ajustes no hardware, antes de fabricar** (detalhes na seção 8 do relatório):
+**Corrigido no hardware de 11/12 para 12/12** (detalhes na seção 8 do relatório):
 
-- [ ] Rótulos `LED_VERM` e `LED_VERDE` trocados em relação às cores dos LEDs na folha `03_Perifericos`.
-- [ ] Conferir o mapa dos pinos do header P2 contra a serigrafia da Blackpill (PB12 a PB15, PB6 e PB7).
-- [ ] Conferir o espaçamento do buzzer comprado contra o footprint da placa.
-- [ ] BOM com links dos componentes (hoje são páginas iniciais das lojas) e incluir os módulos.
+- [x] Mapa dos headers: P1 (PB12 a PB15, PB6, PB7) e P2 (5V, PB0, PA3, PA2) agora seguem a ordem real da Blackpill.
+- [x] Placa compactada para 68 × 72 mm; DRC refeito (0 violações) e Gerbers e furos regenerados.
+- [x] LED vermelho trocado de DS1 para D4 e footprint do D1 ajustado (DO-41).
+
+**Ajustes no hardware, antes de fabricar:**
+
+- [ ] **LEDs:** `LED_VERM` (PB15) ainda alimenta o D3 (verde) e `LED_VERDE` (PB14) alimenta o D4 (vermelho). Trocar as redes ou os rótulos.
+- [ ] **Cor do D4:** o BOM usa a mesma peça verde (Würth 151051VS04000) nos dois LEDs; o vermelho precisa de outro código.
+- [ ] **Buzzer:** o componente é um transdutor piezo (footprint PKM13EPYH4000), mas o projeto usa buzzer ativo de 5 V. Conferir o espaçamento dos terminais da peça comprada.
+- [ ] Relatório de hardware: C1 e C2 estão trocados no texto (no esquemático, C2 é a entrada e C1 a saída do LDO).
+- [ ] BOM: links diretos para os itens que ainda apontam para buscas e filtros, e linhas dos módulos e da Blackpill.
 - [ ] Anexar o relatório do ERC.
 
 **Ajustes no firmware (sem efeito no funcionamento):** comentários de `board.h` e `time_base.c` ainda citam 16 MHz; o `Makefile` gera `blinky.elf`.
@@ -430,7 +437,8 @@ firmware/        código bare-metal e Makefile
   hal/           digital_io, botão, serial, AHT20, SSD1306, base de tempo
   app/           aplicação (monitor.c)
 Hardware/        projeto do Altium (Monitor_Ambiental.zip): esquemático, layout, Gerbers, BOM, 3D
-docs/            mapa-de-pinos.md, relatorio.pdf e evidencias/ (fotos e capturas)
+Relatorio/       Relatorio.md e imagens/ (figuras do relatório)
+docs/            mapa-de-pinos.md e evidencias/ (fotos e capturas)
 ```
 
 ---
